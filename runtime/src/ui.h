@@ -54,6 +54,8 @@ void  ui_panel(float x, float y, float w, float h, float r, Rgb top, Rgb bottom,
 
 /* ---- Text ---------------------------------------------------------------------- */
 const TextMask *ui_text_get(const char *s, const char *face, float px, int weight, float tracking);
+/* Set by the game: the menus' language (lang.c); NULL leaves texts as written. */
+extern const char *(*ui_translate)(const char *);
 float ui_text_width(const char *s, const char *face, float px, int weight, float tracking);
 /* Draws text with its top-left at (x, y), blending vertically from `top` to `bottom`. */
 void  ui_draw_text(const char *s, const char *face, float px, int weight, float tracking,

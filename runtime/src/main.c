@@ -4,8 +4,10 @@
  *   headless extras: --press "FRAME:BUTTONS[:FRAMES],..." --shots EVERY DIR */
 #include "genesis.h"
 #include "game.h"
+#include "lang.h"
 #include "settings.h"
 #include "png.h"
+#include <math.h>
 #include "cheats.h"
 #include "hd.h"
 #include "gpu.h"
@@ -558,8 +560,13 @@ static void apply_volume(void) {
 static int launcher_autoplay;           /* --launcher-test N: Play is chosen after N frames (tests) */
 static uint32_t title_fb[FB_W * FB_H];
 static int title_w, title_h;
-#define TITLE_MAGIC 0x32544343u          /* "CCT2" */
-#define TITLE_FRAMES 1700                /* the title is up and still by then (from about 1500) */
+/* The window's name: the loaded cartridge's own (Soleil in Europe). */
+static const char *window_name(void) { return game_is_pal() ? "Soleil" : "Crusader of Centy"; }
+
+#define TITLE_MAGIC 0x33544343u          /* "CCT3" */
+/* The title is up and still by then: from about 1500, but Soleil wipes its logo in from the
+ * left until about 1850, so the launcher would cut out half of it at 1700. */
+static int title_frames(void) { return game_is_pal() ? 2200 : 1700; }
 
 static bool reach_title(void) {
     static uint8_t snap[STATE_MAX];
@@ -589,9 +596,10 @@ static bool reach_title(void) {
     }
     /* Not cached (or from another build): run the game to its title. */
     machine_reset();
-    for (int fr = 0; fr < TITLE_FRAMES; fr++) {
+    int frames = title_frames();
+    for (int fr = 0; fr < frames; fr++) {
         pad_state[0] = (fr >= 1000 && fr < 1004) ? PAD_START : 0;
-        machine_run_frame(fr == TITLE_FRAMES - 1 ? framebuffer : NULL, FB_W);
+        machine_run_frame(fr == frames - 1 ? framebuffer : NULL, FB_W);
     }
     pad_state[0] = 0;
     title_w = frame_width();
@@ -609,9 +617,114 @@ static bool reach_title(void) {
     return true;
 }
 
+/* ---- The title logo as the icon ----------------------------------------------------------- *
+ * The logo is the cartridge's own art, so it is never shipped: it is cut out of the title
+ * screen the player's ROM draws (as the launcher's is: the lit part of its top, black made
+ * clear), laid on a dark green tile, and given to the window and to icon-<id>.ico next to the
+ * game (the builder points the desktop shortcut at it). */
+static uint32_t *logo_square(int size) {
+    if (title_w < 64 || title_h < 140) return NULL;
+    int x0 = title_w, y0 = 140, x1 = -1, y1 = -1;
+    for (int y = 4; y < 132; y++)
+        for (int x = 0; x < title_w; x++) {
+            uint32_t p = title_fb[y * title_w + x];
+            if (((p >> 16) & 255) + ((p >> 8) & 255) + (p & 255) < 60) continue;
+            if (x < x0) x0 = x;
+            if (x > x1) x1 = x;
+            if (y < y0) y0 = y;
+            if (y > y1) y1 = y;
+        }
+    if (x1 - x0 < 40 || y1 < y0) return NULL;
+    double par = title_w == 256 ? 8.0 / 7.0 : 1.0;          /* H32 pixels are wider */
+    /* The whole logo, on a rounded tile in the launcher's dark green (a soft gradient). */
+    double fit = size * 232.0 / 256, lw = (x1 - x0 + 1) * par, lh = y1 - y0 + 1, s = fit / (lw > lh ? lw : lh);
+    double ox = (size - lw * s) / 2, oy = (size - lh * s) / 2, rad = size * 56.0 / 256;
+    uint32_t *out = calloc((size_t)size * size, 4);
+    if (!out) return NULL;
+    for (int ty = 0; ty < size; ty++)
+        for (int tx = 0; tx < size; tx++) {
+            /* The tile: its rounded corners anti-aliased by 4x4 samples. */
+            int in = 0;
+            for (int k = 0; k < 16; k++) {
+                double px = tx + (k % 4 + .5) / 4, py = ty + (k / 4 + .5) / 4;
+                double cx = px < rad ? rad : px > size - rad ? size - rad : px;
+                double cy = py < rad ? rad : py > size - rad ? size - rad : py;
+                if ((px - cx) * (px - cx) + (py - cy) * (py - cy) <= rad * rad) in++;
+            }
+            if (!in) continue;
+            double t = (double)ty / (size - 1);
+            double br = 34 + (14 - 34) * t, bg = 58 + (26 - 58) * t, bb = 40 + (18 - 40) * t;
+            /* The logo area under this pixel, averaged; its coverage blends it over the tile. */
+            double sx0 = (tx - ox) / s / par + x0, sx1 = (tx + 1 - ox) / s / par + x0;
+            double sy0 = (ty - oy) / s + y0, sy1 = (ty + 1 - oy) / s + y0;
+            double r = 0, g = 0, b = 0, a = 0, n = 0;
+            for (int sy = (int)floor(sy0); sy < (int)ceil(sy1); sy++)
+                for (int sx = (int)floor(sx0); sx < (int)ceil(sx1); sx++) {
+                    n++;
+                    if (sx < x0 || sx > x1 || sy < y0 || sy > y1) continue;
+                    uint32_t p = title_fb[sy * title_w + sx];
+                    if (((p >> 16) & 255) + ((p >> 8) & 255) + (p & 255) < 60) continue;
+                    r += (p >> 16) & 255; g += (p >> 8) & 255; b += p & 255; a++;
+                }
+            if (a && n) {
+                double c = a / n;
+                br += (r / a - br) * c; bg += (g / a - bg) * c; bb += (b / a - bb) * c;
+            }
+            out[ty * size + tx] = (uint32_t)(255 * in / 16) << 24 | (uint32_t)(br + .5) << 16 | (uint32_t)(bg + .5) << 8 | (uint32_t)(bb + .5);
+        }
+    return out;
+}
+
+/* icon-<id>.ico (a 256-pixel PNG inside an icon file, as Windows Vista and later read it). */
+static bool logo_write_ico(const char *path) {
+    uint32_t *px = logo_square(256);
+    if (!px) return false;
+    char tmp[1200];
+    snprintf(tmp, sizeof tmp, "%s.png", path);
+    bool ok = png_write_rgba(tmp, px, 256, 256) == 0;
+    free(px);
+    FILE *in = ok ? fopen(tmp, "rb") : NULL;
+    uint8_t *data = NULL;
+    long n = 0;
+    if (in) {
+        fseek(in, 0, SEEK_END); n = ftell(in); fseek(in, 0, SEEK_SET);
+        data = n > 0 ? malloc((size_t)n) : NULL;
+        ok = data && fread(data, 1, (size_t)n, in) == (size_t)n;
+        fclose(in);
+    }
+    remove(tmp);
+    FILE *out = ok ? fopen(path, "wb") : NULL;
+    if (out) {
+        uint8_t head[22] = { 0, 0, 1, 0, 1, 0,                 /* an icon file, one image */
+                             0, 0, 0, 0, 1, 0, 32, 0,          /* 256 x 256 (0), planes 1, 32 bits */
+                             (uint8_t)n, (uint8_t)(n >> 8), (uint8_t)(n >> 16), (uint8_t)(n >> 24),
+                             22, 0, 0, 0 };                    /* the PNG right after this header */
+        ok = fwrite(head, 1, sizeof head, out) == sizeof head && fwrite(data, 1, (size_t)n, out) == (size_t)n;
+        fclose(out);
+    } else ok = false;
+    free(data);
+    return ok;
+}
+
+/* The window's icon from the logo, and icon-<id>.ico when it is not there yet. */
+static void logo_icon(SDL_Window *win) {
+    uint32_t *px = logo_square(64);
+    if (px && win) {
+        SDL_Surface *s = SDL_CreateRGBSurfaceWithFormatFrom(px, 64, 64, 32, 64 * 4, SDL_PIXELFORMAT_ARGB8888);
+        if (s) { SDL_SetWindowIcon(win, s); SDL_FreeSurface(s); }
+    }
+    free(px);
+    char path[1100];
+    game_path_in_base(path, sizeof path, "icon.ico");
+    FILE *f = fopen(path, "rb");
+    if (f) fclose(f);
+    else logo_write_ico(path);
+}
+
 /* Shows the launcher in the window until Play (true) or Quit (false). */
 static bool run_launcher(SDL_Window *win, SDL_Renderer *ren, SDL_AudioDeviceID audio, const char *ini) {
     reach_title();
+    logo_icon(win);
     int ww, wh, win_w, win_h;
     SDL_GetRendererOutputSize(ren, &ww, &wh);
     SDL_GetWindowSize(win, &win_w, &win_h);
@@ -619,7 +732,7 @@ static bool run_launcher(SDL_Window *win, SDL_Renderer *ren, SDL_AudioDeviceID a
     SDL_Texture *tex = NULL;
     int tw = 0, th = 0;
     Uint64 freq = SDL_GetPerformanceFrequency(), start = SDL_GetPerformanceCounter(), next = start;
-    SDL_SetWindowTitle(win, "Crusader of Centy");
+    SDL_SetWindowTitle(win, window_name());
     bool play = false, done = false;
     int cont = 0;                       /* Continue: the save state to load */
     int frames = 0;
@@ -640,11 +753,11 @@ static bool run_launcher(SDL_Window *win, SDL_Renderer *ren, SDL_AudioDeviceID a
             case MENU_CONTINUE: play = done = true; cont = menu_continue_slot(); break;
             case MENU_QUIT: done = true; break;
             case MENU_ROM:
-                if (pick_rom() == 1 && switch_version()) { apply_settings(); reach_title(); reopen = true; }
+                if (pick_rom() == 1 && switch_version()) { apply_settings(); reach_title(); logo_icon(win); reopen = true; SDL_SetWindowTitle(win, window_name()); }
                 settings_save(ini);
                 break;
             case MENU_SETTINGS:
-                if (switch_version()) { apply_settings(); reach_title(); reopen = true; }
+                if (switch_version()) { apply_settings(); reach_title(); logo_icon(win); reopen = true; SDL_SetWindowTitle(win, window_name()); }
                 apply_settings();
                 SDL_SetWindowFullscreen(win, settings.fullscreen ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0);
                 settings_save(ini);
@@ -773,6 +886,7 @@ static bool photo_save(int iscale, char *out, size_t n) {
 
 int main(int argc, char **argv) {
     console_attach();
+    ui_translate = tr;                  /* the menus in the loaded version's language (lang.c) */
     char *bp = SDL_GetBasePath();
     if (bp) { snprintf(base_dir, sizeof base_dir, "%s", bp); SDL_free(bp); }
     settings_set_base(base_dir);
@@ -804,6 +918,8 @@ int main(int argc, char **argv) {
     int map_step = 0;                   /* --map-step N: the map shows the Nth area on from this one */
     bool save_preview = false;          /* --save-preview: keep the last frame for the launcher's previews */
     int save_to = 0;
+    bool journal_test = false;
+    const char *write_icon = NULL;
     int load_from = 0;
     int switch_at = -1;
     const char *switch_to = NULL;
@@ -932,6 +1048,8 @@ int main(int argc, char **argv) {
             settings.internal_scale = atoi(argv[++i]);
         }
         else if (!strcmp(argv[i], "--save-to") && i + 1 < argc) save_to = atoi(argv[++i]);   /* save a slot at the end */
+        else if (!strcmp(argv[i], "--journal-test")) journal_test = true;   /* print the journal, animals and places at the end */
+        else if (!strcmp(argv[i], "--write-icon") && i + 1 < argc) write_icon = argv[++i];   /* the title logo as an .ico (builder) */
         else if (!strcmp(argv[i], "--states-base") && i + 1 < argc) savestate_init(argv[++i]);  /* e.g. "test_" -> test_states/ */
         else if (!strcmp(argv[i], "--slot") && i + 1 < argc) { settings.state_slot = atoi(argv[++i]); test_overrides = true; }
         else if (!strcmp(argv[i], "--load") && i + 1 < argc) load_from = atoi(argv[++i]);   /* load a slot first */
@@ -1307,6 +1425,23 @@ int main(int argc, char **argv) {
         }
         if (save_to && !savestate_save(save_to, framebuffer, frame_width(), vdp_screen_height(), FB_W))
             fprintf(stderr, "could not save slot %d\n", save_to);
+        if (write_icon) {
+            reach_title();
+            if (!logo_write_ico(write_icon)) fprintf(stderr, "could not write %s\n", write_icon);
+        }
+        if (journal_test) {             /* tests: what the journal, the animals and the map read */
+            StoryEvent ev[400];
+            int done, total, n = story_events(ev, 400, &done, &total);
+            printf("journal: %d of %d events\n", done, total);
+            for (int k = 0; k < n; k++) printf("  %s | %s\n", ev[k].who, ev[k].line);
+            StoryAnimal an[ANIMALS];
+            int joined, na = story_animals(an, &joined);
+            printf("animals: %d read, %d joined\n", na, joined);
+            for (int k = 0; k < na; k++) printf("  %s%s | %s\n", an[k].name, an[k].joined ? " (joined)" : "", an[k].line);
+            int here = story_place_now();
+            printf("place now: %d %s\n", here, here > 0 ? story_place_name(here) : "-");
+            for (int p = 1; story_place_name(p); p++) printf("  place %d: %s\n", p, story_place_name(p));
+        }
         if (menu_shot) {
             SDL_Rect r = display_rect(menu_w, menu_h);
             menu_open(framebuffer, frame_width(), vdp_screen_height(), FB_W, r.x, r.y, r.w, r.h, menu_w, menu_h, 1);
@@ -1337,7 +1472,7 @@ int main(int argc, char **argv) {
 
     int start_w, start_h;
     window_size(&start_w, &start_h);
-    SDL_Window *win = SDL_CreateWindow("Crusader of Centy", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, start_w, start_h,
+    SDL_Window *win = SDL_CreateWindow(window_name(), SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, start_w, start_h,
                                        SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI | (window_test ? SDL_WINDOW_HIDDEN : 0) |
                                        (settings.fullscreen && !window_test ? SDL_WINDOW_FULLSCREEN_DESKTOP : 0));
     /* Direct3D 11 for every picture: it presents through a flip-model swap chain, where
@@ -1382,7 +1517,7 @@ int main(int argc, char **argv) {
     /* Short messages (save, load, slot) show in the window title for two seconds. */
     char message[128] = "";
     Uint64 message_until = 0;
-#define NOTIFY(...) do { snprintf(message, sizeof message, __VA_ARGS__); \
+#define NOTIFY(fmt, ...) do { snprintf(message, sizeof message, tr(fmt), ##__VA_ARGS__); \
                          message_until = SDL_GetPerformanceCounter() + SDL_GetPerformanceFrequency() * 2; } while (0)
     char shown_title[160] = "";
 
@@ -1464,8 +1599,8 @@ int main(int argc, char **argv) {
                     photo = true; photo_hud = true;
                     photo_hint("PHOTO MODE      H / Y  hide HUD      Enter / A  save picture      Esc / B  back to the game",
                                (double)(SDL_GetPerformanceCounter() - start) / freq);
-                    SDL_SetWindowTitle(win, "Crusader of Centy - Photo mode");
-                    strcpy(shown_title, "Crusader of Centy - Photo mode");
+                    snprintf(shown_title, sizeof shown_title, "%s - Photo mode", window_name());
+                    SDL_SetWindowTitle(win, shown_title);
                     break;
                 case MENU_NONE: case MENU_PLAY: case MENU_ROM: case MENU_CONTINUE: break;
                 }
@@ -1488,8 +1623,8 @@ int main(int argc, char **argv) {
                 photo = true; photo_hud = true;
                 photo_hint("PHOTO MODE      H / Y  hide HUD      Enter / A  save picture      Esc / B  back to the game",
                            (double)(SDL_GetPerformanceCounter() - start) / freq);
-                SDL_SetWindowTitle(win, "Crusader of Centy - Photo mode");
-                strcpy(shown_title, "Crusader of Centy - Photo mode");
+                snprintf(shown_title, sizeof shown_title, "%s - Photo mode", window_name());
+                SDL_SetWindowTitle(win, shown_title);
             } else if (e.type == SDL_KEYDOWN && e.key.keysym.sym == SDLK_F2 && !e.key.repeat) {
                 if (savestate_save(settings.state_slot, framebuffer, frame_width(), vdp_screen_height(), FB_W))
                     NOTIFY("Saved to slot %d", settings.state_slot);
@@ -1520,7 +1655,9 @@ int main(int argc, char **argv) {
             SDL_RenderClear(ren);
             SDL_RenderCopy(ren, menu_tex, NULL, NULL);
             SDL_RenderPresent(ren);
-            if (strcmp(shown_title, "Crusader of Centy - Paused")) { SDL_SetWindowTitle(win, "Crusader of Centy - Paused"); strcpy(shown_title, "Crusader of Centy - Paused"); }
+            char paused[160];
+            snprintf(paused, sizeof paused, "%s - Paused", window_name());
+            if (strcmp(shown_title, paused)) { SDL_SetWindowTitle(win, paused); strcpy(shown_title, paused); }
             next += (Uint64)(machine_frame_s() * freq);
             Uint64 now = SDL_GetPerformanceCounter();
             if (now < next) SDL_Delay((Uint32)((next - now) * 1000 / freq));
@@ -1578,10 +1715,10 @@ int main(int argc, char **argv) {
             if (autosave_done) { autosave_done = false; NOTIFY("Autosaved"); }
 
             char title[160];
-            if (rewinding) snprintf(title, sizeof title, "Crusader of Centy - Rewinding (%.1f s left)", rewind_frames() * machine_frame_s());
-            else if (fast_now) snprintf(title, sizeof title, "Crusader of Centy - Fast-forward %d\xC3\x97", settings.fast_speed + 2);
-            else if (SDL_GetPerformanceCounter() < message_until) snprintf(title, sizeof title, "Crusader of Centy - %s", message);
-            else snprintf(title, sizeof title, "Crusader of Centy");
+            if (rewinding) snprintf(title, sizeof title, "%s - Rewinding (%.1f s left)", window_name(), rewind_frames() * machine_frame_s());
+            else if (fast_now) snprintf(title, sizeof title, "%s - Fast-forward %d\xC3\x97", window_name(), settings.fast_speed + 2);
+            else if (SDL_GetPerformanceCounter() < message_until) snprintf(title, sizeof title, "%s - %s", window_name(), message);
+            else snprintf(title, sizeof title, "%s", window_name());
             if (strcmp(title, shown_title)) { SDL_SetWindowTitle(win, title); strcpy(shown_title, title); }
             if (audio) {
                 /* Keep about 3 frames queued: drop audio if we fall far behind. */

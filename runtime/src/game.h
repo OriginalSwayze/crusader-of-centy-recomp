@@ -18,8 +18,8 @@ typedef struct GameVersion {
     uint32_t row_draw;                          /* the scroll's row draw (widescreen.c replaces it) */
 } GameVersion;
 
-/* config/versions.json order: us, jp, kr. */
-#define GAME_VERSION_COUNT 3
+/* config/versions.json order: us, jp, kr, de, fr, eu. */
+#define GAME_VERSION_COUNT 6
 extern const GameVersion *const game_versions[GAME_VERSION_COUNT];   /* NULL: not built */
 extern const GameVersion *game;                                     /* the one loaded */
 

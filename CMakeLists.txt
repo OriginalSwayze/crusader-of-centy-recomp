@@ -89,6 +89,7 @@ add_executable(CrusaderOfCenty WIN32
   runtime/src/text.c
   runtime/src/ui.c
   runtime/src/menu.c
+  runtime/src/lang.c
   runtime/src/savestate.c
   runtime/src/cheats.c
   runtime/src/motion.c

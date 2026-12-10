@@ -1,3 +1,4 @@
+#include "lang.h"
 #include "settings.h"
 #include "genesis.h"
 #include "filter.h"
@@ -15,6 +16,7 @@ Settings settings = {
     .internal_scale = 1,
     .filter = FILTER_OFF,
     .overclock = 100,
+    .pal_60hz = true,
     .rewind = true,
     .rewind_mb = 64,
     .state_slot = 1,
@@ -37,7 +39,7 @@ static bool parse_bool(const char *v) { return !strcmp(v, "1") || !strcmp(v, "tr
 _Static_assert(SETTINGS_VERSIONS == GAME_VERSION_COUNT, "settings.h: one ROM per version");
 
 /* config/versions.json order, for the versions this build does not have too. */
-static const char *const version_ids[SETTINGS_VERSIONS] = { "us", "jp", "kr" };
+static const char *const version_ids[SETTINGS_VERSIONS] = { "us", "jp", "kr", "de", "fr", "eu" };
 static int version_index(const char *id) {
     for (int i = 0; i < SETTINGS_VERSIONS; i++) if (!strcmp(id, version_ids[i])) return i;
     return -1;
@@ -90,6 +92,7 @@ void settings_load(const char *path) {
         else if (!strcmp(k, "rewind")) settings.rewind = parse_bool(v);
         else if (!strcmp(k, "rewind_mb")) settings.rewind_mb = atoi(v);
         else if (!strcmp(k, "overclock")) settings.overclock = atoi(v);
+        else if (!strcmp(k, "pal_60hz")) settings.pal_60hz = parse_bool(v);
         else if (!strcmp(k, "cheat_codes")) snprintf(settings.cheat_codes, sizeof settings.cheat_codes, "%s", v);
         else if (!strcmp(k, "volume")) settings.volume = atoi(v);
         else if (!strcmp(k, "audio")) settings.audio = atoi(v);
@@ -193,6 +196,7 @@ void settings_save(const char *path) {
     fprintf(f, "rewind=%d\n", settings.rewind);
     fprintf(f, "rewind_mb=%d\n", settings.rewind_mb);
     fprintf(f, "overclock=%d\n", settings.overclock);
+    fprintf(f, "pal_60hz=%d\n", settings.pal_60hz);
     fprintf(f, "# Extra RAM codes held every frame: FFxxxx:VV (byte) or FFxxxx:VVVV (word), comma-separated\n");
     fprintf(f, "cheat_codes=%s\n", settings.cheat_codes);
     fprintf(f, "\n# Sound\n");
@@ -221,13 +225,13 @@ void settings_option_text(int id, char *out, size_t n) {
     switch (id) {
     case OPT_WINDOW_ALL:
         if (settings.fullscreen) snprintf(out, n, "Fullscreen");
-        else snprintf(out, n, "Window %d\xC3\x97", settings.window_scale);
+        else snprintf(out, n, tr("Window %d\xC3\x97"), settings.window_scale);
         break;
     case OPT_WIDESCREEN: snprintf(out, n, "%s", settings.widescreen == 2 ? "16:9" : settings.widescreen ? "16:10" : "Off"); break;
     case OPT_INTEGER:    snprintf(out, n, "%s", on_off(settings.integer_scale)); break;
     case OPT_INTERNAL:
         if (settings.internal_scale <= 1) snprintf(out, n, "Native");
-        else snprintf(out, n, "%d\xC3\x97  (%d lines)", settings.internal_scale, 224 * settings.internal_scale);
+        else snprintf(out, n, tr("%d\xC3\x97  (%d lines)"), settings.internal_scale, 224 * settings.internal_scale);
         break;
     case OPT_SCALER:     snprintf(out, n, "%s", settings.scaler == 2 ? "Sharp" : settings.scaler ? "Smooth (xBR)" : "Edge"); break;
     case OPT_FILTER:     snprintf(out, n, "%s", filter_names[settings.filter]); break;
@@ -239,6 +243,7 @@ void settings_option_text(int id, char *out, size_t n) {
     case OPT_HDR:        snprintf(out, n, "%s", settings.hdr == 2 ? "Strong" : settings.hdr ? "On" : "Off"); break;
     case OPT_PARTICLES:  snprintf(out, n, "%s", settings.particles == 2 ? "Lots" : settings.particles ? "On" : "Off"); break;
     case OPT_WATER:      snprintf(out, n, "%s", on_off(settings.water)); break;
+    case OPT_PAL60:      snprintf(out, n, "%s", on_off(settings.pal_60hz)); break;
     case OPT_TEXPACK:    snprintf(out, n, "%s", settings.texture_pack[0] ? settings.texture_pack : "None"); break;
     case OPT_DUMP:       snprintf(out, n, "%s", on_off(settings.dump_tiles)); break;
     case OPT_DIFFICULTY: {
@@ -287,7 +292,7 @@ int settings_cycle(int v, int count, int dir) { return ((v + dir) % count + coun
 
 bool settings_option_is_switch(int id) {
     switch (id) {
-    case OPT_INTEGER: case OPT_FLICKER: case OPT_SMOOTH: case OPT_DITHER: case OPT_WATER: case OPT_DUMP: case OPT_CHEAT_HEALTH: case OPT_TIMER: case OPT_AUTOSAVE:
+    case OPT_INTEGER: case OPT_FLICKER: case OPT_SMOOTH: case OPT_DITHER: case OPT_WATER: case OPT_PAL60: case OPT_DUMP: case OPT_CHEAT_HEALTH: case OPT_TIMER: case OPT_AUTOSAVE:
     case OPT_LAUNCHER: case OPT_PERF_STATS: case OPT_AUTO_QUALITY: case OPT_GPU: case OPT_MERGED: case OPT_AVX2:
         return true;
     default:
@@ -324,6 +329,7 @@ void settings_option_change(int id, int dir) {
     case OPT_HDR:        settings.hdr = settings_cycle(settings.hdr, 3, dir); break;
     case OPT_PARTICLES:  settings.particles = settings_cycle(settings.particles, 3, dir); break;
     case OPT_WATER:      settings.water = !settings.water; break;
+    case OPT_PAL60:      settings.pal_60hz = !settings.pal_60hz; break;
     case OPT_TEXPACK: {                 /* None, then each folder in texture_packs/ */
         static char names[32][64];
         int n = texpack_list(base_dir, names, 32), at = 0;
@@ -403,6 +409,7 @@ void settings_preset_original(void) {
     settings.smooth_motion = false;
     settings.dither_blend = false;
     settings.overclock = 100;
+    settings.pal_60hz = false;
     settings.integer_scale = false;
     settings.difficulty = 0;
     settings.cheat_health = false;
@@ -424,4 +431,5 @@ void settings_preset_enhanced(void) {
     settings.no_sprite_limit = true;
     settings.dither_blend = true;
     settings.overclock = 200;
+    settings.pal_60hz = true;
 }

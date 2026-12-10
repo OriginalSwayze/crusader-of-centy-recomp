@@ -1,8 +1,9 @@
 # Crusader of Centy Recomp
 
 A native PC port of **Crusader of Centy (Sega Genesis)**, released in Japan as
-**Shin Souseiki Ragnacenty** and in Korea as **Ragnacenty**, built from your own ROM. It
-plays in every language the game came out in: English, Japanese and Korean. No game data
+**Shin Souseiki Ragnacenty**, in Korea as **Ragnacenty** and in Europe as **Soleil**, built
+from your own ROM. It plays in every language the game came out in: English (USA and the
+uncensored European translation), German, French, Japanese and Korean. No game data
 is included in this repository: every tool reads your ROM and checks its SHA-1 (the list
 is in `config/versions.json`).
 
@@ -15,7 +16,9 @@ interpreter. It shares its recompiler and runtime with
 
 | Part | State |
 |---|---|
-| ROM verification (`tools/setup.mjs`) | done: USA, Japan, Korea |
+| ROM verification (`tools/setup.mjs`) | done: USA, Japan, Korea, and Soleil from Germany, France and Europe |
+| Soleil (PAL): German, French and English (UK) versions | done: the code is the German one's, the USA's moved by `$24` from `$400`, so `config/version-addresses.json` and `config/coverage-{de,fr,eu}.txt` carry it over; the journal, animals and places read the cartridge's own text (`runtime/src/story.c`); the menus follow the loaded version's language (`runtime/src/lang.c`); Settings > General > PAL at 60 Hz runs the 50 Hz cartridges at the USA speed |
+| ROM picked as an archive | done: Setup and the builder take the ROM inside a .zip, .7z or .rar (Windows' tar, 7-Zip as the fallback) |
 | 68000 decoder, code tracer, disassembly listing (`tools/disasm.mjs`) | done: ~148 KB of code in 10,154 blocks (USA; Japan 9,747, Korea 9,970), from static tracing plus the code seen running in every area (`config/coverage*.txt`) |
 | 68000 → C recompiler (`tools/recomp.mjs`, run by CMake) | done: 99.98% of 68000 time runs as native C on the tested route |
 | Runtime: memory map, VDP, pads, save RAM, settings | done |
@@ -60,6 +63,10 @@ for all three versions:
 * widescreen: the map plane matches the map over the whole 16:9 view, entered from areas that
   draw in either plane, and the other plane is the same as in 4:3
 * the HD picture (2x, effects off) equals the VDP's own picture pixel for pixel, in 4:3 and 16:9
+
+The Soleil versions (Germany, France, Europe) on the same route: native and `--interpret`
+identical every frame and `--verify` with 0 mismatches (about 44.7 million block runs for
+the European version, 99.99% of its 68000 time native).
 
 Code not yet seen running still works: it runs on the interpreter until
 `tools/save-coverage.mjs` adds it (see Usage).

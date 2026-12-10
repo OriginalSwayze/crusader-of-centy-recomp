@@ -1,8 +1,11 @@
 {
   "comment": "The cartridges this builds from. Each is the same game; the translations moved its code, so the runtime's hooks into the USA code (config/addresses.json and config/patches.json) are found in the others by tools/map-versions.mjs. title: as sold, lettered on the launcher's case. region: the console the cartridge expects (us = overseas NTSC, eu = overseas PAL, jp = domestic NTSC; the Korean cartridge expects a domestic one too).",
   "versions": [
-    { "id": "us", "name": "Crusader of Centy (USA)", "title": "CRUSADER OF CENTY", "language": "English", "region": "us", "sha1": "bf2e8d122f4670865bedbc305ef991ee5f52d647" },
+    { "id": "us", "name": "Crusader of Centy (USA)", "title": "CRUSADER OF CENTY", "language": "English (US)", "region": "us", "sha1": "bf2e8d122f4670865bedbc305ef991ee5f52d647" },
     { "id": "jp", "name": "Shin Souseiki Ragnacenty (Japan)", "title": "RAGNACENTY", "language": "日本語", "region": "jp", "sha1": "e0df9f3cb64beb3ea921653eccdd45aca6abc0aa" },
-    { "id": "kr", "name": "Ragnacenty (Korea)", "title": "RAGNACENTY", "language": "한국어", "region": "jp", "sha1": "40265aae1b43f004434194038d32ca6b4841707d" }
+    { "id": "kr", "name": "Ragnacenty (Korea)", "title": "RAGNACENTY", "language": "한국어", "region": "jp", "sha1": "40265aae1b43f004434194038d32ca6b4841707d" },
+    { "id": "de", "name": "Soleil (Germany)", "title": "SOLEIL", "language": "Deutsch", "region": "eu", "sha1": "65c8b7ab94b05812d009b4bebda3c49891a6bfbe" },
+    { "id": "fr", "name": "Soleil (France)", "title": "SOLEIL", "language": "Français", "region": "eu", "sha1": "7890074018f165eeb1281d81039fb07ccde7d197" },
+    { "id": "eu", "name": "Soleil (Europe)", "title": "SOLEIL", "language": "English (UK)", "region": "eu", "sha1": "110a61671b83fe17fba768ab85b535ca1cc6d7ea" }
   ]
 }

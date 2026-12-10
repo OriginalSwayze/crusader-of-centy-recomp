@@ -20,7 +20,7 @@ env:
     **Download `Crusader-of-Centy-Setup-${{ github.ref_name }}.exe`** below and run it.
 
     1. Setup asks where to install (your user's Programs folder by default; no administrator rights needed).
-    2. Pick your own ROM: Crusader of Centy (USA), or Ragnacenty from Japan or Korea (.md, .bin or .gen, or a .zip with one inside). Pick several to switch between their languages in the game. Each is checked as you pick it.
+    2. Pick your own ROM: Soleil (Germany, France or Europe), Crusader of Centy (USA), or Ragnacenty from Japan or Korea (.md, .bin or .gen, or a .zip, .7z or .rar with one inside). Pick several to switch between their languages in the game. Each is checked as you pick it.
     3. Setup downloads the build tools it needs (Node.js, CMake, Ninja and LLVM-MinGW, about 260 MB, from their publishers, checked against pinned SHA-256s) into the install folder, builds the game from your ROMs (a few minutes), and adds Crusader of Centy to the Start menu.
 
     To update later, run the new Setup: it keeps your settings, saves and save states. To remove the game, use Settings > Apps > Crusader of Centy Recomp > Uninstall.

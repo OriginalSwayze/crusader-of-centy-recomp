@@ -17,6 +17,7 @@
 #include "genesis.h"
 #include "game.h"
 #include "savestate.h"
+#include "lang.h"
 #include "settings.h"
 #include "ui.h"
 #include <stdio.h>
@@ -64,8 +65,9 @@ static const Page pages[PAGES] = {
         { ITEM_OPTION, "Autosave", OPT_AUTOSAVE }, { ITEM_OPTION, "Fast-forward", OPT_FAST }, { ITEM_OPTION, "Rewind", OPT_REWIND_ALL },
         { ITEM_OPTION, "Slowdown fix", OPT_OVERCLOCK }, { ITEM_ACTION, "New Game+", ACT_NGPLUS } } },
     [PAGE_SOUND] = { "Sound", 2, { { ITEM_OPTION, "Volume", OPT_VOLUME }, { ITEM_OPTION, "Audio", OPT_AUDIO } } },
-    [PAGE_GENERAL] = { "General", 2, {
-        { ITEM_OPTION, "Language", OPT_LANGUAGE }, { ITEM_OPTION, "Launcher at startup", OPT_LAUNCHER } } },
+    [PAGE_GENERAL] = { "General", 3, {
+        { ITEM_OPTION, "Language", OPT_LANGUAGE }, { ITEM_OPTION, "Launcher at startup", OPT_LAUNCHER },
+        { ITEM_OPTION, "PAL at 60 Hz", OPT_PAL60 } } },
 };
 
 /* What each row does, for the text under the picture. */
@@ -93,7 +95,7 @@ static const char *about(const Item *it) {
         case ACT_MAP: return "Fills in as you explore, with your place blinking. Doors you have been through are marked with the area they lead to; \xE2\x86\x90 \xE2\x86\x92 look at the other areas.";
         case ACT_PRESET_ORIGINAL: return "Everything as the cartridge was: native resolution, no effects, the original sprite limit, speed and difficulty. Controls, sound and saves stay as they are.";
         case ACT_PRESET_ENHANCED: return "The recommended enhancements: the art redrawn at 3x with light sharpening, blended dither, a soft glow, the HDR look, hit effects, living water, no sprite flicker and no slowdown.";
-        case ACT_ROM: return "Pick a ROM of Crusader of Centy (USA), or Ragnacenty from Japan or Korea. ROMs in the rom folder next to the game are found by themselves.";
+        case ACT_ROM: return "Pick a ROM of Soleil (Germany, France or Europe), Crusader of Centy (USA), or Ragnacenty from Japan or Korea. ROMs in the rom folder next to the game are found by themselves.";
         case ACT_PLAY: return NULL;
         case ACT_CONTINUE: return NULL;
         }
@@ -125,6 +127,7 @@ static const char *about(const Item *it) {
     case OPT_FAST: return "How fast the game runs while the fast-forward key is held (Tab, or RB).";
     case OPT_REWIND_ALL: return "Hold the rewind key (Backspace, or LB) to step back in time. The size is how far back it goes.";
     case OPT_OVERCLOCK: return "Gives the console's processor more time each frame, so busy scenes no longer slow down. Music and speed stay the same.";
+    case OPT_PAL60: return "For European (PAL) cartridges such as Soleil: the game runs at 60 pictures a second, as fast as the USA version, instead of 50. Applies at the next reset.";
     case OPT_VOLUME: return "The game's volume. It follows your ears: each step down sounds about as much quieter as the last.";
     case OPT_AUDIO: return "Original is the console's sound as emulated. Clean removes aliasing and the hum; Rich adds wider stereo and a light room.";
     case OPT_LANGUAGE: return settings_language_count() > 1
@@ -193,7 +196,17 @@ static int confirm_item;
 
 #define CLOSE_S .18
 
-static const Page *cur(void) { return page == PAGE_HOME ? (launcher ? &home_launcher : &home_pause) : &pages[page]; }
+static const Page *cur(void) {
+    if (page == PAGE_HOME) return launcher ? &home_launcher : &home_pause;
+    /* "PAL at 60 Hz", General's last row, is only for a PAL cartridge (Soleil). */
+    if (page == PAGE_GENERAL && !game_is_pal()) {
+        static Page general;
+        general = pages[PAGE_GENERAL];
+        general.count--;
+        return &general;
+    }
+    return &pages[page];
+}
 static bool big_rows(void) { return page == PAGE_HOME || page == PAGE_SETTINGS; }
 /* The launcher's home starts under the logo. */
 static float list_y(void) { return launcher && page == PAGE_HOME ? 300 : LIST_Y; }
@@ -487,14 +500,14 @@ static MenuAction act(int dir, bool activate) {
         if (!activate) return MENU_NONE;
         if (it->id == ACT_SAVE) {
             bool ok = savestate_save(settings.state_slot, frame, frame_w, frame_h, frame_w);
-            snprintf(msg, sizeof msg, ok ? "Saved to slot %d" : "Could not save slot %d", settings.state_slot);
+            snprintf(msg, sizeof msg, tr(ok ? "Saved to slot %d" : "Could not save slot %d"), settings.state_slot);
             notify(msg);
             sound(ok ? 1 : 3);
             slot_info_for = -1;
             return MENU_NONE;
         }
         if (savestate_load(settings.state_slot)) { sound(1); return MENU_LOADED; }
-        snprintf(msg, sizeof msg, "Slot %d is empty or from another version", settings.state_slot);
+        snprintf(msg, sizeof msg, tr("Slot %d is empty or from another version"), settings.state_slot);
         notify(msg);
         sound(3);
         return MENU_NONE;
@@ -623,7 +636,7 @@ static float ease_out(float x) { x = clampf(x, 0, 1); return 1 - (1 - x) * (1 - 
 static float draw_wrapped(const char *text, float x, float y, float width, float px, Rgb c, float alpha) {
     char line[256], word[96];
     line[0] = 0;
-    const char *p = text;
+    const char *p = tr(text);
     while (*p) {
         int n = 0;
         while (*p == ' ') p++;
@@ -682,11 +695,11 @@ static void draw_slot_picture(float alpha) {
     char line[128];
     if (slot_info.exists) {
         char when[64];
-        strftime(when, sizeof when, "%d %b %Y, %H:%M", localtime(&slot_info.saved_at));
-        snprintf(line, sizeof line, "Slot %d  \xC2\xB7  saved %s", settings.state_slot, when);
+        strftime(when, sizeof when, tr("%d %b %Y, %H:%M"), localtime(&slot_info.saved_at));
+        snprintf(line, sizeof line, tr("Slot %d  \xC2\xB7  saved %s"), settings.state_slot, when);
         ui_draw_text(line, FONT, 16, 400, 0, PIC_X, TEXT_Y, C_TEXT, C_TEXT, alpha);
     } else {
-        snprintf(line, sizeof line, "Slot %d is empty", settings.state_slot);
+        snprintf(line, sizeof line, tr("Slot %d is empty"), settings.state_slot);
         float w = ui_text_width(line, FONT, 17, 400, 0);
         ui_draw_text(line, FONT, 17, 400, 0, PIC_X + (PIC_W - w) / 2, PIC_Y + PIC_H / 2 - 12, C_DIM, C_DIM, alpha);
     }
@@ -725,7 +738,7 @@ static void draw_animals(float alpha) {
         return;
     }
     char head[96];
-    snprintf(head, sizeof head, "%d of %d animals", joined, n);
+    snprintf(head, sizeof head, tr("%d of %d animals"), joined, n);
     ui_draw_text(head, FONT_SB, 17, 600, 0, PIC_X, PIC_Y + 2, C_TEXT, C_TEXT, alpha);
     snprintf(head, sizeof head, "%d%%", joined * 100 / n);
     float hw = ui_text_width(head, FONT_SB, 17, 600, 0);
@@ -762,7 +775,7 @@ static void draw_achievements(float alpha) {
     int n = achieve_count(), met = 0;
     for (int i = 0; i < n; i++) met += achieve_get(i)->unlocked != 0;
     char head[64];
-    snprintf(head, sizeof head, "%d of %d achievements", met, n);
+    snprintf(head, sizeof head, tr("%d of %d achievements"), met, n);
     ui_draw_text(head, FONT_SB, 17, 600, 0, PIC_X, PIC_Y + 2, C_TEXT, C_TEXT, alpha);
     snprintf(head, sizeof head, "%d%%", met * 100 / n);
     float hw = ui_text_width(head, FONT_SB, 17, 600, 0);
@@ -782,7 +795,7 @@ static void draw_achievements(float alpha) {
         char buf[160];
         if (on) {
             char when[32];
-            strftime(when, sizeof when, "%d %b %Y", localtime(&a->unlocked));
+            strftime(when, sizeof when, tr("%d %b %Y"), localtime(&a->unlocked));
             snprintf(buf, sizeof buf, "%s  \xC2\xB7  %s", a->about, when);
         } else snprintf(buf, sizeof buf, "%s", a->about);
         char fit[160];
@@ -816,7 +829,7 @@ static void draw_journal(float alpha) {
         return;
     }
     char head[96];
-    snprintf(head, sizeof head, "%d of %d story events", done, total);
+    snprintf(head, sizeof head, tr("%d of %d story events"), done, total);
     ui_draw_text(head, FONT_SB, 17, 600, 0, PIC_X, PIC_Y + 2, C_TEXT, C_TEXT, alpha);
     snprintf(head, sizeof head, "%d%%", total ? done * 100 / total : 0);
     float hw = ui_text_width(head, FONT_SB, 17, 600, 0);
@@ -849,9 +862,9 @@ static void draw_side(float t, float alpha) {
     if (it && it->kind == ITEM_ACTION && it->id == ACT_CONTINUE) {
         draw_picture(latest.thumb, latest.w, latest.h, PIC_X, PIC_Y, PIC_W, PIC_H, alpha);
         char when[64], line[128];
-        strftime(when, sizeof when, "%d %b %Y, %H:%M", localtime(&latest.saved_at));
-        if (latest_slot == AUTOSAVE_SLOT) snprintf(line, sizeof line, "Autosave  \xC2\xB7  %s", when);
-        else snprintf(line, sizeof line, "Save state %d  \xC2\xB7  %s", latest_slot, when);
+        strftime(when, sizeof when, tr("%d %b %Y, %H:%M"), localtime(&latest.saved_at));
+        if (latest_slot == AUTOSAVE_SLOT) snprintf(line, sizeof line, tr("Autosave  \xC2\xB7  %s"), when);
+        else snprintf(line, sizeof line, tr("Save state %d  \xC2\xB7  %s"), latest_slot, when);
         ui_draw_text(line, FONT, 16, 400, 0, PIC_X, TEXT_Y, C_TEXT, C_TEXT, alpha);
         draw_wrapped("Picks up where you left off. F2 in the game saves a new state, and the game autosaves as the story moves on; this always offers the newest.", PIC_X, TEXT_Y + 28, PIC_W, 15.5f, C_DIM, alpha);
         return;
@@ -868,18 +881,18 @@ static void draw_side(float t, float alpha) {
         AutomapInfo mi;
         automap_info(&mi);
         char line[128], sub[128];
-        if (mi.place) snprintf(line, sizeof line, "%s  \xC2\xB7  area %d%s", mi.place, mi.map, mi.current ? "  \xC2\xB7  you are here" : "");
-        else snprintf(line, sizeof line, "Area %d%s", mi.map, mi.current ? "  \xC2\xB7  you are here" : "");
+        if (mi.place) snprintf(line, sizeof line, tr("%s  \xC2\xB7  area %d%s"), mi.place, mi.map, mi.current ? tr("  \xC2\xB7  you are here") : "");
+        else snprintf(line, sizeof line, tr("Area %d%s"), mi.map, mi.current ? tr("  \xC2\xB7  you are here") : "");
         ui_draw_text(line, FONT_SB, 16, 600, 0, PIC_X, TEXT_Y, C_TEXT, C_TEXT, alpha);
         if (mi.areas > 1) {
-            snprintf(sub, sizeof sub, "\xE2\x86\x90 %d of %d \xE2\x86\x92", mi.index, mi.areas);
+            snprintf(sub, sizeof sub, tr("\xE2\x86\x90 %d of %d \xE2\x86\x92"), mi.index, mi.areas);
             float sw = ui_text_width(sub, FONT, 15, 400, 0);
             ui_draw_text(sub, FONT, 15, 400, 0, PIC_X + PIC_W - sw, TEXT_Y + 1, C_DIM, C_DIM, alpha);
         }
         int n = 0;
-        if (mi.percent >= 0) n += snprintf(sub + n, sizeof sub - n, "%d%% explored", mi.percent);
-        if (mi.doors) n += snprintf(sub + n, sizeof sub - n, "%s%d door%s found", n ? "  \xC2\xB7  " : "", mi.doors, mi.doors == 1 ? "" : "s");
-        if (!n) snprintf(sub, sizeof sub, "Not fully known yet");
+        if (mi.percent >= 0) n += snprintf(sub + n, sizeof sub - n, tr("%d%% explored"), mi.percent);
+        if (mi.doors) n += snprintf(sub + n, sizeof sub - n, tr("%s%d door%s found"), n ? "  \xC2\xB7  " : "", mi.doors, mi.doors == 1 ? "" : "s");
+        if (!n) snprintf(sub, sizeof sub, "%s", tr("Not fully known yet"));
         ui_draw_text(sub, FONT, 15, 400, 0, PIC_X, TEXT_Y + 25, C_DIM, C_DIM, alpha);
         /* The places found so far, by the game's own names. */
         bool seen[32];
@@ -887,7 +900,7 @@ static void draw_side(float t, float alpha) {
         while (total < 31 && story_place_name(total + 1)) total++;
         if (!total) { draw_wrapped(about(it), PIC_X, TEXT_Y + 52, PIC_W, 15.5f, C_DIM, alpha); return; }
         char names[640];
-        int k = snprintf(names, sizeof names, "Places found  %d of %d", found, total);
+        int k = snprintf(names, sizeof names, tr("Places found  %d of %d"), found, total);
         for (int p = 1, first = 1; p <= total && k < (int)sizeof names - 40; p++)
             if (seen[p]) { k += snprintf(names + k, sizeof names - k, "%s%s", first ? ":  " : ",  ", story_place_name(p)); first = 0; }
         draw_wrapped(names, PIC_X, TEXT_Y + 52, PIC_W, 15.5f, C_DIM, alpha);
@@ -976,7 +989,7 @@ static void draw_row(int i, float dx, float alpha) {
     ui_draw_text(it->label, FONT, px, focus ? 600 : 400, 0, COL_X + dx, ty, lc, lc, alpha);
     char value[64] = "";
     if (it->kind == ITEM_OPTION) settings_option_text(it->id, value, sizeof value);
-    else if (it->kind == ITEM_SLOT) snprintf(value, sizeof value, "Slot %d", settings.state_slot);
+    else if (it->kind == ITEM_SLOT) snprintf(value, sizeof value, tr("Slot %d"), settings.state_slot);
     else if (it->kind == ITEM_PAGE && focus) snprintf(value, sizeof value, "\xE2\x80\xBA");   /* a chevron to go in */
     if (!value[0]) return;
     float s = changed_row == i ? ease_out((float)(now - changed_at) / .2f) : 1;

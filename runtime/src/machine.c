@@ -6,6 +6,7 @@
 #include "m68kcpu.h"
 #include "recomp_rt.h"
 #include "motion.h"
+#include "settings.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -181,7 +182,11 @@ void gen_instr_hook(unsigned int pc) {
     if (machine_opts.verify) verify_hook(pc);
 }
 
-double machine_frame_s(void) { return game_is_pal() ? 1.0 / 49.701459 : 1.0 / 59.922743; }
+/* 50 Hz timing for a PAL cartridge, unless "PAL at 60 Hz" is on: then the console runs at
+ * NTSC timing but still reads as PAL (the version register), so the region check passes.
+ * Taken at reset, so the frame rate, lines and sound clocks always match. */
+static bool timing_pal;
+double machine_frame_s(void) { return timing_pal ? 1.0 / 49.701459 : 1.0 / 59.922743; }
 
 void machine_reset(void) {
     vdp_reset();
@@ -190,7 +195,8 @@ void machine_reset(void) {
     bus.z80_reset = true;               /* the Z80 is held in reset at power on */
     bus.z80_busreq = false;
     z80_reset_cpu();
-    sound_pal = game_is_pal();
+    timing_pal = game_is_pal() && !settings.pal_60hz;
+    sound_pal = timing_pal;
     sound_reset();
     recomp_init();                      /* the loaded version's code */
     m68k_init();
@@ -284,7 +290,7 @@ void machine_run_frame(uint32_t *fb, int pitch) {
     sound_out_count = 0;
     widescreen_frame();
     int height = vdp_screen_height();
-    int lines = game_is_pal() ? LINES_PAL : LINES_NTSC;
+    int lines = timing_pal ? LINES_PAL : LINES_NTSC;
     for (int line = 0; line < lines; line++) {
         vdp.line = line;
         line_cycle_base = 0;

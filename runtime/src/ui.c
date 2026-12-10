@@ -102,12 +102,16 @@ const TextMask *ui_text_get(const char *s, const char *face, float px, int weigh
     return &e->m;
 }
 
+const char *(*ui_translate)(const char *);
+
 float ui_text_width(const char *s, const char *face, float px, int weight, float tracking) {
+    if (ui_translate) s = ui_translate(s);
     return ui_text_get(s, face, px, weight, tracking)->w / ui_s;
 }
 
 void ui_draw_text(const char *s, const char *face, float px, int weight, float tracking,
                   float x, float y, Rgb top, Rgb bottom, float alpha) {
+    if (ui_translate) s = ui_translate(s);
     const TextMask *m = ui_text_get(s, face, px, weight, tracking);
     if (!m->a) return;
     int ox = (int)ui_x(x), oy = (int)ui_y(y);

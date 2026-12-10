@@ -569,5 +569,860 @@
         "0079F8": "Widescreen: 18 places check whether an object is near the screen (x + bias - camera against a limit) before updating or drawing it. Each subtracts camera - ws_extra and compares against limit + 2 ws_extra, so objects in the side areas live and show."
       }
     }
+  },
+  "de": {
+    "addresses": {
+      "row_draw": "006302"
+    },
+    "patches": {
+      "replace": {
+        "006B84": [
+          "add.w\td0,($FFFFFE62).w",
+          [
+            "{ uint32_t v = player_health_change(D(0) & 0xFFFFu); wr16(0xFFFE62, addw(v, rd16(0xFFFE62))); }"
+          ]
+        ],
+        "00783E": [
+          "sub.w\t($FFFFA4F2).w,d0",
+          [
+            "setw(&D(0), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu));"
+          ]
+        ],
+        "007846": [
+          "cmpi.w\t#$180,d0",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu);"
+          ]
+        ],
+        "00C75A": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "00C762": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "00C976": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "00C97E": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "01D718": [
+          "sub.w\t($FFFFA4F2).w,d0",
+          [
+            "setw(&D(0), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu));"
+          ]
+        ],
+        "01D720": [
+          "cmpi.w\t#$180,d0",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu);"
+          ]
+        ],
+        "01F234": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "01F23C": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "01F2D4": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "01F2DC": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "01F534": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "01F53C": [
+          "cmpi.w\t#$160,d2",
+          [
+            "cmpw((0x160u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "01F8A8": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "01F8B0": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "01FA60": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "01FA68": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "0205A6": [
+          "sub.w\t($FFFFA4F2).w,d0",
+          [
+            "setw(&D(0), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu));"
+          ]
+        ],
+        "0205AE": [
+          "cmpi.w\t#$160,d0",
+          [
+            "cmpw((0x160u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu);"
+          ]
+        ],
+        "0212E4": [
+          "sub.w\t($FFFFA4F2).w,d0",
+          [
+            "setw(&D(0), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu));"
+          ]
+        ],
+        "0212EC": [
+          "cmpi.w\t#$180,d0",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu);"
+          ]
+        ],
+        "021710": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "021718": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "021794": [
+          "sub.w\t($FFFFA4F2).w,d0",
+          [
+            "setw(&D(0), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu));"
+          ]
+        ],
+        "02179C": [
+          "cmpi.w\t#$1C0,d0",
+          [
+            "cmpw((0x1C0u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu);"
+          ]
+        ],
+        "021D46": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "021D4E": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "021E42": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "021E4A": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "022C58": [
+          "sub.w\t($FFFFA4F2).w,d0",
+          [
+            "setw(&D(0), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu));"
+          ]
+        ],
+        "022C60": [
+          "cmpi.w\t#$180,d0",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu);"
+          ]
+        ],
+        "022E62": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "022E6A": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "0250EC": [
+          "sub.w\t($FFFFA4F2).w,d0",
+          [
+            "setw(&D(0), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu));"
+          ]
+        ],
+        "0250F4": [
+          "cmpi.w\t#$180,d0",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu);"
+          ]
+        ],
+        "018950": [
+          "cmp.w\t($FFFFA4FA).w,d2",
+          [
+            "cmpw(ws_cam_lo(), D(2) & 0xFFFFu);"
+          ]
+        ],
+        "01895A": [
+          "sub.w\t($FFFFA4FA).w,d6",
+          [
+            "setw(&D(6), subw(ws_cam_lo(), D(6) & 0xFFFFu));"
+          ]
+        ],
+        "01896E": [
+          "cmp.w\t($FFFFA4FC).w,d2",
+          [
+            "cmpw(ws_cam_hi(), D(2) & 0xFFFFu);"
+          ]
+        ],
+        "018978": [
+          "sub.w\t($FFFFA4FC).w,d6",
+          [
+            "setw(&D(6), subw(ws_cam_hi(), D(6) & 0xFFFFu));"
+          ]
+        ],
+        "00628C": [
+          "add.w\td6,d0",
+          [
+            "{ int s = ws_col(D(6)); setw(&D(0), addw((uint32_t)s & 0xFFFFu, D(0) & 0xFFFFu)); setw(&D(6), (uint32_t)(s < 0 ? s + 32 : s)); }"
+          ]
+        ],
+        "00927A": [
+          "add.l\td0,d2",
+          [
+            "D(2) = addl(player_step(D(0)), D(2));"
+          ]
+        ],
+        "0092A4": [
+          "add.l\td1,d3",
+          [
+            "D(3) = addl(player_step(D(1)), D(3));"
+          ]
+        ],
+        "0058C6": [
+          "move.w\t#$20,($FFFFFE60).w",
+          [
+            "wr16(0xFFFE60, (uint32_t)patch_health_over & 0xFFFFu);"
+          ]
+        ]
+      },
+      "notes": {
+        "006B84": "The player's health ($FFFE62, max $FFFE60, in apples) changes by d0 here: negative for a hit, positive when healed. player_health_change() scales the hits by the difficulty and drops them with infinite health; 100% keeps the original.",
+        "00628C": "Widescreen: the scroll's column draw ($624A) takes its column from the camera's plus d6 (0 moving left, 22 moving right); ws_col() moves it out by ws_cols blocks. A column left of the camera's is the same plane column as one 32 to the right, so d6 keeps the game's own wrap working.",
+        "018950": "Widescreen: the field camera ($188D2) clamps its left edge to [$FFA4FA, $FFA4FC]; these four instructions use ws_cam_lo()/ws_cam_hi(), the limits brought in by the extra width.",
+        "00783E": "Widescreen: 18 places check whether an object is near the screen (x + bias - camera against a limit) before updating or drawing it. Each subtracts camera - ws_extra and compares against limit + 2 ws_extra, so objects in the side areas live and show."
+      }
+    }
+  },
+  "fr": {
+    "addresses": {
+      "row_draw": "006302"
+    },
+    "patches": {
+      "replace": {
+        "006B84": [
+          "add.w\td0,($FFFFFE62).w",
+          [
+            "{ uint32_t v = player_health_change(D(0) & 0xFFFFu); wr16(0xFFFE62, addw(v, rd16(0xFFFE62))); }"
+          ]
+        ],
+        "00783E": [
+          "sub.w\t($FFFFA4F2).w,d0",
+          [
+            "setw(&D(0), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu));"
+          ]
+        ],
+        "007846": [
+          "cmpi.w\t#$180,d0",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu);"
+          ]
+        ],
+        "00C75A": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "00C762": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "00C976": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "00C97E": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "01D718": [
+          "sub.w\t($FFFFA4F2).w,d0",
+          [
+            "setw(&D(0), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu));"
+          ]
+        ],
+        "01D720": [
+          "cmpi.w\t#$180,d0",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu);"
+          ]
+        ],
+        "01F234": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "01F23C": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "01F2D4": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "01F2DC": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "01F534": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "01F53C": [
+          "cmpi.w\t#$160,d2",
+          [
+            "cmpw((0x160u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "01F8A8": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "01F8B0": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "01FA60": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "01FA68": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "0205A6": [
+          "sub.w\t($FFFFA4F2).w,d0",
+          [
+            "setw(&D(0), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu));"
+          ]
+        ],
+        "0205AE": [
+          "cmpi.w\t#$160,d0",
+          [
+            "cmpw((0x160u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu);"
+          ]
+        ],
+        "0212E4": [
+          "sub.w\t($FFFFA4F2).w,d0",
+          [
+            "setw(&D(0), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu));"
+          ]
+        ],
+        "0212EC": [
+          "cmpi.w\t#$180,d0",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu);"
+          ]
+        ],
+        "021710": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "021718": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "021794": [
+          "sub.w\t($FFFFA4F2).w,d0",
+          [
+            "setw(&D(0), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu));"
+          ]
+        ],
+        "02179C": [
+          "cmpi.w\t#$1C0,d0",
+          [
+            "cmpw((0x1C0u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu);"
+          ]
+        ],
+        "021D46": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "021D4E": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "021E42": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "021E4A": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "022C58": [
+          "sub.w\t($FFFFA4F2).w,d0",
+          [
+            "setw(&D(0), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu));"
+          ]
+        ],
+        "022C60": [
+          "cmpi.w\t#$180,d0",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu);"
+          ]
+        ],
+        "022E62": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "022E6A": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "0250EC": [
+          "sub.w\t($FFFFA4F2).w,d0",
+          [
+            "setw(&D(0), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu));"
+          ]
+        ],
+        "0250F4": [
+          "cmpi.w\t#$180,d0",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu);"
+          ]
+        ],
+        "018950": [
+          "cmp.w\t($FFFFA4FA).w,d2",
+          [
+            "cmpw(ws_cam_lo(), D(2) & 0xFFFFu);"
+          ]
+        ],
+        "01895A": [
+          "sub.w\t($FFFFA4FA).w,d6",
+          [
+            "setw(&D(6), subw(ws_cam_lo(), D(6) & 0xFFFFu));"
+          ]
+        ],
+        "01896E": [
+          "cmp.w\t($FFFFA4FC).w,d2",
+          [
+            "cmpw(ws_cam_hi(), D(2) & 0xFFFFu);"
+          ]
+        ],
+        "018978": [
+          "sub.w\t($FFFFA4FC).w,d6",
+          [
+            "setw(&D(6), subw(ws_cam_hi(), D(6) & 0xFFFFu));"
+          ]
+        ],
+        "00628C": [
+          "add.w\td6,d0",
+          [
+            "{ int s = ws_col(D(6)); setw(&D(0), addw((uint32_t)s & 0xFFFFu, D(0) & 0xFFFFu)); setw(&D(6), (uint32_t)(s < 0 ? s + 32 : s)); }"
+          ]
+        ],
+        "00927A": [
+          "add.l\td0,d2",
+          [
+            "D(2) = addl(player_step(D(0)), D(2));"
+          ]
+        ],
+        "0092A4": [
+          "add.l\td1,d3",
+          [
+            "D(3) = addl(player_step(D(1)), D(3));"
+          ]
+        ],
+        "0058C6": [
+          "move.w\t#$20,($FFFFFE60).w",
+          [
+            "wr16(0xFFFE60, (uint32_t)patch_health_over & 0xFFFFu);"
+          ]
+        ]
+      },
+      "notes": {
+        "006B84": "The player's health ($FFFE62, max $FFFE60, in apples) changes by d0 here: negative for a hit, positive when healed. player_health_change() scales the hits by the difficulty and drops them with infinite health; 100% keeps the original.",
+        "00628C": "Widescreen: the scroll's column draw ($624A) takes its column from the camera's plus d6 (0 moving left, 22 moving right); ws_col() moves it out by ws_cols blocks. A column left of the camera's is the same plane column as one 32 to the right, so d6 keeps the game's own wrap working.",
+        "018950": "Widescreen: the field camera ($188D2) clamps its left edge to [$FFA4FA, $FFA4FC]; these four instructions use ws_cam_lo()/ws_cam_hi(), the limits brought in by the extra width.",
+        "00783E": "Widescreen: 18 places check whether an object is near the screen (x + bias - camera against a limit) before updating or drawing it. Each subtracts camera - ws_extra and compares against limit + 2 ws_extra, so objects in the side areas live and show."
+      }
+    }
+  },
+  "eu": {
+    "addresses": {
+      "row_draw": "006302"
+    },
+    "patches": {
+      "replace": {
+        "006B84": [
+          "add.w\td0,($FFFFFE62).w",
+          [
+            "{ uint32_t v = player_health_change(D(0) & 0xFFFFu); wr16(0xFFFE62, addw(v, rd16(0xFFFE62))); }"
+          ]
+        ],
+        "00783E": [
+          "sub.w\t($FFFFA4F2).w,d0",
+          [
+            "setw(&D(0), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu));"
+          ]
+        ],
+        "007846": [
+          "cmpi.w\t#$180,d0",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu);"
+          ]
+        ],
+        "00C75A": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "00C762": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "00C976": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "00C97E": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "01D718": [
+          "sub.w\t($FFFFA4F2).w,d0",
+          [
+            "setw(&D(0), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu));"
+          ]
+        ],
+        "01D720": [
+          "cmpi.w\t#$180,d0",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu);"
+          ]
+        ],
+        "01F234": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "01F23C": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "01F2D4": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "01F2DC": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "01F534": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "01F53C": [
+          "cmpi.w\t#$160,d2",
+          [
+            "cmpw((0x160u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "01F8A8": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "01F8B0": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "01FA60": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "01FA68": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "0205A6": [
+          "sub.w\t($FFFFA4F2).w,d0",
+          [
+            "setw(&D(0), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu));"
+          ]
+        ],
+        "0205AE": [
+          "cmpi.w\t#$160,d0",
+          [
+            "cmpw((0x160u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu);"
+          ]
+        ],
+        "0212E4": [
+          "sub.w\t($FFFFA4F2).w,d0",
+          [
+            "setw(&D(0), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu));"
+          ]
+        ],
+        "0212EC": [
+          "cmpi.w\t#$180,d0",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu);"
+          ]
+        ],
+        "021710": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "021718": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "021794": [
+          "sub.w\t($FFFFA4F2).w,d0",
+          [
+            "setw(&D(0), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu));"
+          ]
+        ],
+        "02179C": [
+          "cmpi.w\t#$1C0,d0",
+          [
+            "cmpw((0x1C0u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu);"
+          ]
+        ],
+        "021D46": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "021D4E": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "021E42": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "021E4A": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "022C58": [
+          "sub.w\t($FFFFA4F2).w,d0",
+          [
+            "setw(&D(0), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu));"
+          ]
+        ],
+        "022C60": [
+          "cmpi.w\t#$180,d0",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu);"
+          ]
+        ],
+        "022E62": [
+          "sub.w\t($FFFFA4F2).w,d2",
+          [
+            "setw(&D(2), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu));"
+          ]
+        ],
+        "022E6A": [
+          "cmpi.w\t#$180,d2",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(2) & 0xFFFFu);"
+          ]
+        ],
+        "0250EC": [
+          "sub.w\t($FFFFA4F2).w,d0",
+          [
+            "setw(&D(0), subw((rd16(0xFFA4F2) - (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu));"
+          ]
+        ],
+        "0250F4": [
+          "cmpi.w\t#$180,d0",
+          [
+            "cmpw((0x180u + 2u * (uint32_t)ws_extra) & 0xFFFFu, D(0) & 0xFFFFu);"
+          ]
+        ],
+        "018950": [
+          "cmp.w\t($FFFFA4FA).w,d2",
+          [
+            "cmpw(ws_cam_lo(), D(2) & 0xFFFFu);"
+          ]
+        ],
+        "01895A": [
+          "sub.w\t($FFFFA4FA).w,d6",
+          [
+            "setw(&D(6), subw(ws_cam_lo(), D(6) & 0xFFFFu));"
+          ]
+        ],
+        "01896E": [
+          "cmp.w\t($FFFFA4FC).w,d2",
+          [
+            "cmpw(ws_cam_hi(), D(2) & 0xFFFFu);"
+          ]
+        ],
+        "018978": [
+          "sub.w\t($FFFFA4FC).w,d6",
+          [
+            "setw(&D(6), subw(ws_cam_hi(), D(6) & 0xFFFFu));"
+          ]
+        ],
+        "00628C": [
+          "add.w\td6,d0",
+          [
+            "{ int s = ws_col(D(6)); setw(&D(0), addw((uint32_t)s & 0xFFFFu, D(0) & 0xFFFFu)); setw(&D(6), (uint32_t)(s < 0 ? s + 32 : s)); }"
+          ]
+        ],
+        "00927A": [
+          "add.l\td0,d2",
+          [
+            "D(2) = addl(player_step(D(0)), D(2));"
+          ]
+        ],
+        "0092A4": [
+          "add.l\td1,d3",
+          [
+            "D(3) = addl(player_step(D(1)), D(3));"
+          ]
+        ],
+        "0058C6": [
+          "move.w\t#$20,($FFFFFE60).w",
+          [
+            "wr16(0xFFFE60, (uint32_t)patch_health_over & 0xFFFFu);"
+          ]
+        ]
+      },
+      "notes": {
+        "006B84": "The player's health ($FFFE62, max $FFFE60, in apples) changes by d0 here: negative for a hit, positive when healed. player_health_change() scales the hits by the difficulty and drops them with infinite health; 100% keeps the original.",
+        "00628C": "Widescreen: the scroll's column draw ($624A) takes its column from the camera's plus d6 (0 moving left, 22 moving right); ws_col() moves it out by ws_cols blocks. A column left of the camera's is the same plane column as one 32 to the right, so d6 keeps the game's own wrap working.",
+        "018950": "Widescreen: the field camera ($188D2) clamps its left edge to [$FFA4FA, $FFA4FC]; these four instructions use ws_cam_lo()/ws_cam_hi(), the limits brought in by the extra width.",
+        "00783E": "Widescreen: 18 places check whether an object is near the screen (x + bias - camera against a limit) before updating or drawing it. Each subtracts camera - ws_extra and compares against limit + 2 ws_extra, so objects in the side areas live and show."
+      }
+    }
   }
 }

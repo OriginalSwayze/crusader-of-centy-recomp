@@ -6,12 +6,12 @@
 #include <stddef.h>
 
 /* One ROM per version of the game (game.h's GAME_VERSION_COUNT, config/versions.json order). */
-#define SETTINGS_VERSIONS 3
+#define SETTINGS_VERSIONS 6
 
 typedef struct {
     char rom_path[1024];                /* the ROM played: the one for `language` */
     char rom_paths[SETTINGS_VERSIONS][1024];   /* each version's ROM, "" if not chosen */
-    char language[8];                   /* the version played (its id: us, jp, kr) */
+    char language[8];                   /* the version played (its id: us, jp, kr, de) */
     /* Display */
     int  widescreen;                    /* 0 off (4:3), 1 16:10, 2 16:9: the scrolling maps shown wider (widescreen.c) */
     bool fullscreen;
@@ -42,6 +42,7 @@ typedef struct {
     int  fast_speed;                    /* fast-forward while its key is held: 0 2x, 1 3x, 2 4x */
     bool rewind;                        /* keep a rewind buffer (hold the rewind key to step back) */
     int  rewind_mb;                     /* rewind buffer size; frames cost ~1 KB, so 64 MB is many minutes */
+    bool pal_60hz;                      /* PAL cartridges (Soleil) run at 60 Hz, the speed of the USA one; from the next reset (machine.c) */
     int  overclock;                     /* 68000 speed in percent (100 = original): removes slowdown */
     char cheat_codes[512];              /* extra RAM codes, "FFxxxx:VV[VV],..." (settings.ini only) */
     /* Sound */
@@ -71,7 +72,7 @@ enum {
     OPT_LIGHTING, OPT_HDR, OPT_PARTICLES, OPT_WATER, OPT_TEXPACK, OPT_DUMP,
     OPT_DIFFICULTY, OPT_CHEAT_HEALTH, OPT_COMBAT, OPT_RUMBLE, OPT_TIMER, OPT_FAST, OPT_AUTOSAVE, OPT_WALK,
     OPT_REWIND_ALL,                     /* rewind off or its buffer size, in one option */
-    OPT_OVERCLOCK,
+    OPT_OVERCLOCK, OPT_PAL60,
     OPT_VOLUME, OPT_AUDIO,
     OPT_LANGUAGE,                       /* the version played: each has its own language */
     OPT_LAUNCHER, OPT_PERF_STATS, OPT_AUTO_QUALITY, OPT_GPU, OPT_MERGED, OPT_AVX2,

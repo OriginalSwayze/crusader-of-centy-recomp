@@ -35,17 +35,20 @@
 #define GAME_EXE   "CrusaderOfCenty.exe"
 #define UNINST_KEY "Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\CrusaderOfCentyRecomp"
 #define VERSION    "1.1"
-#define ROM_NAME   "Crusader of Centy (USA)"
+#define ROM_NAME   "Soleil (Germany, France or Europe)"
 
 /* ---- The ROMs --------------------------------------------------------------------------- *
  * Each version of the cartridge is a language (config/versions.json); any of them builds. */
-#define VERSIONS 3
+#define VERSIONS 6
 static const struct { const char *name, *language, *sha1; } versions[VERSIONS] = {
-    { "Crusader of Centy (USA)", "English", "bf2e8d122f4670865bedbc305ef991ee5f52d647" },
+    { "Crusader of Centy (USA)", "English (US)", "bf2e8d122f4670865bedbc305ef991ee5f52d647" },
     { "Shin Souseiki Ragnacenty (Japan)", "\xE6\x97\xA5\xE6\x9C\xAC\xE8\xAA\x9E", "e0df9f3cb64beb3ea921653eccdd45aca6abc0aa" },
     { "Ragnacenty (Korea)", "\xED\x95\x9C\xEA\xB5\xAD\xEC\x96\xB4", "40265aae1b43f004434194038d32ca6b4841707d" },
+    { "Soleil (Germany)", "Deutsch", "65c8b7ab94b05812d009b4bebda3c49891a6bfbe" },
+    { "Soleil (France)", "Fran\xC3\xA7" "ais", "7890074018f165eeb1281d81039fb07ccde7d197" },
+    { "Soleil (Europe)", "English (UK)", "110a61671b83fe17fba768ab85b535ca1cc6d7ea" },
 };
-static char picked[VERSIONS][MAX_PATH]; /* each version's ROM file to install (a zip's ROM is unpacked first) */
+static char picked[VERSIONS][MAX_PATH]; /* each version's ROM file to install (an archive's ROM is unpacked first) */
 static char shown[VERSIONS][MAX_PATH];  /* what the player picked */
 static char problem[200];               /* why the last pick was not taken */
 
@@ -96,19 +99,39 @@ static const char *tar_exe(void) {
     return p;
 }
 
-/* A ROM picked: unpacked from a zip if need be, then checked. */
+/* An archive this unpacks: what Windows' own tar reads (zip, and 7z and rar on current
+ * Windows), with 7-Zip as the fallback where it is installed. */
+static bool is_archive(const char *path) {
+    const char *dot = strrchr(path, '.');
+    return dot && (!_stricmp(dot, ".zip") || !_stricmp(dot, ".7z") || !_stricmp(dot, ".rar"));
+}
+
+static bool unpack_archive(const char *archive, const char *dir) {
+    char cmd[3 * MAX_PATH + 64];
+    snprintf(cmd, sizeof cmd, "\"%s\" -xf \"%s\" -C \"%s\"", tar_exe(), archive, dir);
+    if (run_hidden(cmd, NULL) == 0) return true;
+    char sz[MAX_PATH];
+    if (!ExpandEnvironmentStringsA("%ProgramFiles%\\7-Zip\\7z.exe", sz, MAX_PATH) ||
+        GetFileAttributesA(sz) == INVALID_FILE_ATTRIBUTES) return false;
+    snprintf(cmd, sizeof cmd, "\"%s\" x -y \"-o%s\" \"%s\"", sz, dir, archive);
+    return run_hidden(cmd, NULL) == 0;
+}
+
+/* A ROM picked: unpacked from an archive if need be, then checked. */
 static void take_rom(const char *path) {
+    static int unpacked;
     char file[MAX_PATH], sum[41] = "";
     snprintf(file, sizeof file, "%s", path);
-    const char *dot = strrchr(path, '.');
-    if (dot && !_stricmp(dot, ".zip")) {
-        char tmp[MAX_PATH], cmd[2 * MAX_PATH + 64];
+    if (is_archive(path)) {
+        /* Each archive into a folder of its own, so no ROM from an earlier one is found. */
+        char tmp[MAX_PATH];
         GetTempPathA(MAX_PATH, tmp);
-        snprintf(tmp + strlen(tmp), MAX_PATH - strlen(tmp), "crusader_of_centy_setup");
+        snprintf(tmp + strlen(tmp), MAX_PATH - strlen(tmp), "coc_setup");
         CreateDirectoryA(tmp, NULL);
-        snprintf(cmd, sizeof cmd, "\"%s\" -xf \"%s\" -C \"%s\"", tar_exe(), path, tmp);
+        snprintf(tmp + strlen(tmp), MAX_PATH - strlen(tmp), "\\%lu_%d", GetCurrentProcessId(), ++unpacked);
+        CreateDirectoryA(tmp, NULL);
         file[0] = 0;
-        if (run_hidden(cmd, NULL) == 0) {
+        if (unpack_archive(path, tmp)) {
             const char *exts[3] = { "*.md", "*.bin", "*.gen" };
             for (int e = 0; e < 3 && !file[0]; e++) {
                 char pat[MAX_PATH];
@@ -118,16 +141,16 @@ static void take_rom(const char *path) {
                 if (fh != INVALID_HANDLE_VALUE) { snprintf(file, sizeof file, "%s\\%s", tmp, fd.cFileName); FindClose(fh); }
             }
         }
-        if (!file[0]) { snprintf(problem, sizeof problem, "No ROM (.md, .bin or .gen) in that zip."); return; }
+        if (!file[0]) { snprintf(problem, sizeof problem, "No ROM (.md, .bin or .gen) in that archive, or it could not be unpacked."); return; }
     }
     if (!sha1_file(file, sum)) { snprintf(problem, sizeof problem, "Could not read that file."); return; }
     int v = 0;
     while (v < VERSIONS && strcmp(sum, versions[v].sha1)) v++;
     if (v == VERSIONS) {
-        snprintf(problem, sizeof problem, "Not a ROM this takes: Crusader of Centy (USA), or Ragnacenty from Japan or Korea, unchanged (no hacks or headers).");
+        snprintf(problem, sizeof problem, "Not a ROM this takes: Soleil (Germany, France or Europe), Crusader of Centy (USA), or Ragnacenty from Japan or Korea, unchanged (no hacks or headers).");
         return;
     }
-    /* A zip's ROM is unpacked to the same place each time: keep each version's apart. */
+    /* Keep each version's unpacked ROM apart. */
     if (strcmp(file, path)) {
         char own[MAX_PATH];
         snprintf(own, sizeof own, "%s.%d", file, v);
@@ -233,8 +256,8 @@ static void draw_frame(float t) {
         ui_fill_rect(sx, sy, 2, 2, C_EMBER, .35f + .25f * sinf(t * 2 + k));
     }
     ui_panel(60, 40, 1160, 640, 18, rgb_hex(0x171B26), rgb_hex(0x0B0D12), 1, C_GOLD, .45f);
-    title_text("CRUSADER OF CENTY", 44, 8, 100, 62);
-    float tw = ui_text_width("CRUSADER OF CENTY", HEAD, 44, 700, 8);
+    title_text("SOLEIL", 44, 8, 100, 62);
+    float tw = ui_text_width("SOLEIL", HEAD, 44, 700, 8);
     ui_draw_text("SETUP", HEAD, 18, 700, 6, 122 + tw, 86, C_TEXT, C_DIM, 1);
     ui_fill_rect(102, 124, 160, 2, C_GOLD, .9f);
     if (page <= PAGE_INSTALL) {         /* the steps, along the top right */
@@ -258,7 +281,7 @@ static void draw_page(float t) {
                  ? "Crusader of Centy is installed. Setup can build it again from your ROM, for example after downloading a newer Setup. Your settings, saves and save states stay as they are."
                  : "This installs Crusader of Centy as a native Windows program, with higher internal resolutions, display filters, lighting and HDR effects, save states, rewind, fast-forward and more.",
                  x, y + 62, w, 19, C_TEXT, 1);
-        y = wrap("No part of the game comes with it. You pick your own ROM of the cartridge, " ROM_NAME " or another country's version (Ragnacenty), and it is translated into a PC program on this computer.",
+        y = wrap("No part of the game comes with it. You pick your own ROM of the cartridge, " ROM_NAME " or another country's version (Crusader of Centy, Ragnacenty), and it is translated into a PC program on this computer.",
                  x, y + 14, w, 19, C_TEXT, 1);
         wrap("Setup downloads the build tools it needs from their publishers (Node.js, CMake, Ninja and LLVM-MinGW, about 260 MB, checked against pinned SHA-256s) into the install folder, unless they are already on this PC. Nothing is installed into Windows itself, and no administrator rights are needed.",
              x, y + 14, w, 17, C_DIM, 1);
@@ -276,12 +299,13 @@ static void draw_page(float t) {
         break;
     case PAGE_ROM: {
         title_text("YOUR ROMS", 32, 5, x, y);
-        wrap("Pick your " ROM_NAME " ROM, or Ragnacenty from Japan or Korea: each version is a language you can switch between in the game. A .md, .bin or .gen file, or a .zip with one inside; pick several at once or drop them on this window. Each is checked as you pick it.",
+        wrap("Pick your " ROM_NAME " ROM, Crusader of Centy (USA), or Ragnacenty from Japan or Korea: each version is a language you can switch between in the game. A .md, .bin or .gen file, or a .zip, .7z or .rar with one inside; pick several at once or drop them on this window. Each is checked as you pick it.",
              x, y + 58, w, 18, C_TEXT, 1);
         float cy = 300;
         bool ok = picked_count() > 0;
-        ui_panel(x, cy, w, 214, 14, rgb_hex(0x1C2130), rgb_hex(0x12151D), 1, ok ? C_GOLD : rgb_hex(0x2E3442), ok ? .9f : 1);
-        ui_fill_rect(x, cy + 14, 4, 186, ok ? C_GOLD : C_EMBER, 1);
+        /* Room for all six versions and a two-line message below them. */
+        ui_panel(x, cy, w, 262, 14, rgb_hex(0x1C2130), rgb_hex(0x12151D), 1, ok ? C_GOLD : rgb_hex(0x2E3442), ok ? .9f : 1);
+        ui_fill_rect(x, cy + 14, 4, 234, ok ? C_GOLD : C_EMBER, 1);
         title_text("Your cartridges", 24, 2, x + 26, cy + 16);
         /* One line per version picked: its language and file. */
         float ly = cy + 62;
@@ -299,7 +323,7 @@ static void draw_page(float t) {
         if (problem[0]) { state = problem; sc = rgb_hex(0xF09A86); }
         else if (!ok && installed) state = "Installed. Pick the ROM again to build the game again.";
         else if (!ok) state = "No ROM picked yet.";
-        if (state) ui_draw_text(state, BODY, 16, 400, 0, x + 26, ok ? ly + 6 : ly, sc, sc, 1);
+        if (state) wrap(state, x + 26, ok ? ly + 6 : ly, w - 52, 16, sc, 1);
         button(x + w - 200, cy + 16, 176, 52, ok ? "ADD" : "BROWSE", 0, B_ROM);
         button(1010, 596, 170, 52, "INSTALL", ok ? 1 : 2, B_NEXT);
         button(820, 596, 170, 52, "BACK", 0, B_BACK);
@@ -340,7 +364,7 @@ static void draw_page(float t) {
         break;
     }
     case PAGE_UNINSTALL:
-        title_text("REMOVE CRUSADER OF CENTY", 32, 5, x, y);
+        title_text("REMOVE SOLEIL", 32, 5, x, y);
         y = wrap("This removes Crusader of Centy from this PC: the game, its build tools and the shortcuts. Your ROM file elsewhere is not touched.", x, y + 62, w, 19, C_TEXT, 1);
         ui_draw_text(folder, BODY, 17, 400, 0, x, y + 10, C_DIM, C_DIM, 1);
         checkbox(x, y + 54, "Keep my settings, saves and save states (in the install folder)", keep_saves, B_KEEP);
@@ -378,10 +402,10 @@ static void browse_rom(void) {
     static char files[16 * MAX_PATH];
     files[0] = 0;
     OPENFILENAMEA of = { .lStructSize = sizeof of };
-    of.lpstrFilter = "Genesis ROMs (*.md;*.bin;*.gen;*.zip)\0*.md;*.bin;*.gen;*.zip\0All files (*.*)\0*.*\0";
+    of.lpstrFilter = "Genesis ROMs (*.md;*.bin;*.gen;*.zip;*.7z;*.rar)\0*.md;*.bin;*.gen;*.zip;*.7z;*.rar\0All files (*.*)\0*.*\0";
     of.lpstrFile = files;
     of.nMaxFile = sizeof files;
-    of.lpstrTitle = "Your Crusader of Centy / Ragnacenty ROMs";
+    of.lpstrTitle = "Your Soleil / Crusader of Centy / Ragnacenty ROMs";
     of.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR | OFN_ALLOWMULTISELECT | OFN_EXPLORER;
     if (!GetOpenFileNameA(&of)) return;
     /* One file: its path. Several: the folder, then each name, each ending in a 0. */
